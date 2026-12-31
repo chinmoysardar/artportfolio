@@ -5,7 +5,7 @@ a,button{color:inherit;text-decoration:none;cursor:pointer}
 button{font:inherit;border:0;background:none;padding:0;display:inline-grid;place-items:center}
 svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.55;fill:none}
 header,nav,.row,.controls,.counter,.pair{display:flex;align-items:center}
-header{position:relative;z-index:4;padding:0 var(--pad);height:clamp(78px,11vh,108px);justify-content:space-between}
+header{position:sticky;top:0;z-index:4;background:var(--paper);transition:transform .5s cubic-bezier(.16,1,.3,1);padding:0 var(--pad);height:clamp(78px,11vh,108px);justify-content:space-between}
 .logo{font:normal 2.65rem Georgia,serif;letter-spacing:-.065em}
 nav{gap:clamp(24px,3vw,62px);position:absolute;left:50%;transform:translateX(-50%);font-size:.97rem}
 nav a{padding:9px 0;position:relative}
@@ -26,7 +26,6 @@ h1,h2,h3{font-family:"Times New Roman",serif;font-weight:400;letter-spacing:-.04
 h1{font-size:clamp(3.6rem,7vw,9rem)}
 .hero h1{font-size:clamp(3rem,5.7vw,8rem);margin-left:-.04em}
 .eyebrow{font:500 .83rem Arial,sans-serif;text-transform:uppercase;letter-spacing:.22em;display:block;margin-bottom:1.1rem}
-.intro,.page{animation:enter .75s ease-out}
 .controls,.row{justify-content:space-between}
 .intro{padding:clamp(22px,3.8vh,56px) 0}
 .intro .eyebrow{margin-bottom:.65rem}
@@ -47,7 +46,7 @@ nav a:hover,nav a[aria-current],.eyebrow,.textlink,.counter,.gridicon,.zoom,.clo
 h2{font-size:clamp(2.4rem,4vw,5rem);margin-bottom:14px}
 h3{font-size:2rem}
 p{max-width:65ch;line-height:1.65;color:#344e57;margin:1.25em 0}
-footer{margin-top:7rem;padding:2rem 0;border-top:1px solid var(--line);font-size:.9rem}
+footer{margin-top:0;padding:2rem 0;border-top:1px solid var(--line);font-size:.9rem}
 .wall{columns:3;column-gap:16px}
 .photo,.cover{display:block;overflow:hidden;width:100%;position:relative;break-inside:avoid}
 .wall .photo{margin-bottom:16px}
@@ -80,12 +79,14 @@ dialog{background:white;color:var(--ink);border:0;padding:0;width:100%;height:10
 body:has(dialog[open]){overflow:hidden}
 .close{position:absolute;top:6px;right:18px;font-size:2.4rem;width:50px;z-index:2}
 #viewer{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px}
-#viewer img{object-fit:contain;height:calc(100dvh - 160px);animation:enter .4s}
+.frame{position:relative;width:100%;height:calc(100dvh - 160px)}
+.frame img{position:absolute;inset:0;height:100%;object-fit:contain}
 #viewer .pair{gap:22px}
 @media(max-width:850px){
 header{height:80px}.logo{font-size:2.1rem}
 nav{display:none}#menu{display:grid;margin-left:24px;width:30px;height:44px}.gridicon{margin-left:auto}
 .open nav{display:flex;flex-direction:column;justify-content:center;position:absolute;inset:0;transform:none;height:100dvh;background:white;font:2rem Georgia;gap:1vh;z-index:-1}
+.open nav a{animation:enter .7s cubic-bezier(.16,1,.3,1) both}.open nav a:nth-child(2){animation-delay:.05s}.open nav a:nth-child(3){animation-delay:.1s}.open nav a:nth-child(4){animation-delay:.15s}.open nav a:nth-child(5){animation-delay:.2s}.open nav a:nth-child(6){animation-delay:.25s}
 .open{overflow:hidden}.wall{columns:2}
 .split,.recipe,.film,.project{grid-template-columns:1fr;gap:26px}
 .recipe{padding:5vw}.film,article{padding:40px 0}
@@ -103,7 +104,7 @@ nav{display:none}#menu{display:grid;margin-left:24px;width:30px;height:44px}.gri
 .recipe{margin:0 -5vw 32px;padding-block:28px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.photo:not(.strip .photo) img{height:auto}.stage img:first-child:last-child{transition:none}.stage img[src$="h0.jpg"]{object-position:50% 66%}@media(max-width:850px){.open header{position:fixed;top:0;width:100%}}
+.photo:not(.strip .photo) img{height:auto}.stage img:first-child:last-child{transition:none}.stage img[src$="h0.jpg"]{object-position:50% 66%}
 
 @media(min-width:851px) and (max-width:1100px){.controls{gap:12px}.counter,.pair{gap:10px}.circle{width:44px;height:44px}}
 .play{display:grid;place-items:center;background:#103e31de}.cover:hover .play{color:var(--blue)}
@@ -137,3 +138,32 @@ nav{display:none}#menu{display:grid;margin-left:24px;width:30px;height:44px}.gri
  .kalabagi .last-set{grid-area:1/2}
  .kalabagi > [data-photo="h6"]{grid-area:2/2}
 }
+
+/* Motion: see motion.js */
+body{overflow-x:clip}
+header.away:not(:focus-within){transform:translateY(-101%)}
+.open header.away{transform:none}
+#tide{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;visibility:hidden}
+#tide.on{visibility:visible}
+#tide>div,.sheet{position:absolute;inset:0}
+.sheet{overflow:hidden;will-change:clip-path}
+.foam{background:#e9f3f3b3}
+dialog::backdrop{background:none}
+.plate{background:#0b2430}
+.plate img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0}
+.plate i{position:absolute;inset:0;background:linear-gradient(#0009,#0003 45%,#0008)}
+.plate b{position:absolute;color:#fff;font-weight:400;white-space:pre-wrap}
+.probe{position:absolute;left:0;right:0;visibility:hidden;pointer-events:none}
+.stage canvas{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
+.stage.live img{animation:none;transition:none}
+.wait{opacity:0}
+.door{display:block;position:relative;height:min(74vh,820px);margin:9vw calc(50% - 50vw) 0;overflow:hidden;color:#fff;background:#0b2430}
+.door img{position:absolute;inset:0;height:100%;object-fit:cover;transition:transform 1.4s cubic-bezier(.16,1,.3,1)}
+.door:hover img{transform:scale(1.035)}
+.door:after{content:"";position:absolute;inset:0;background:linear-gradient(#0002,#0009)}
+.door span{position:absolute;z-index:1;bottom:clamp(28px,5vw,72px);left:max(5%,50% - 820px);right:5%}
+.door small{display:block;font-size:1rem;margin-bottom:.7rem}
+.door strong{display:block;font:400 clamp(3.6rem,7vw,9rem)/1.04 "Times New Roman",serif;letter-spacing:-.046em}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.door:focus-visible{outline-offset:-8px;outline-color:#fff}
+@media(max-width:560px){.door{height:66vh;margin-top:16vw}.door strong{font-size:13vw}}

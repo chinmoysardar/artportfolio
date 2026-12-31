@@ -21,14 +21,31 @@ const photo=id=>`<button class="photo" data-photo="${id}"><img loading="lazy" wi
 const seriesWall=ids=>ids===kalabagi
  ? `<div class="wall kalabagi"><div class="first-set">${ids.slice(0,6).map(photo).join('')}</div>${photo(ids[6])}<div class="last-set">${ids.slice(7).map(photo).join('')}</div></div>`
  : wall(ids)
+// The photograph that carries each section in, and the order they are read in.
+const plates={about:'p32',streets:'s18',projects:'h8',motion:'m3',recipes:'r8',workshops:'p29',gallery:'h5'}
+const under={about:'p33',streets:'s14',projects:'h3',motion:'m4',recipes:'r1',workshops:'p27',gallery:'h2',home:'h10'}
+const focus={streets:[.62,.5],motion:[.68,.5]}
+const order=['about','streets','projects','motion','recipes','workshops']
+const names={about:'About Chinmoy Sardar',gallery:'Photo Index',projects:'Selected Projects'}
+const titleOf=key=>names[key]||key[0].toUpperCase()+key.slice(1)
+const plate=(id,where,light=false)=>({src:src(id,light),small:src(id,true),ratio:sizes[id][0]/sizes[id][1],where})
+// The home photographs keep the crop the stylesheet gives them.
+function crop(id){
+ const box=document.createElement('div'),im=new Image()
+ box.className='stage';box.hidden=true;im.src=src(id);box.append(im);body.append(box)
+ const where=getComputedStyle(im).objectPosition.split(' ').map(x=>parseFloat(x)/100)
+ box.remove();return where
+}
+const door=key=>`<a class="door" href="#${key}"><img loading="lazy" src="${src(plates[key])}" alt=""${focus[key]?` style="object-position:${focus[key].map(x=>x*100+'%').join(' ')}"`:''}><span><small>Next</small><strong>${titleOf(key)}</strong></span></a>`
 const wall=ids=>`<div class="wall">${ids.map(photo).join('')}</div>`
-let index=0,timer,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,group=[],pos=0,revision=0
+let index=0,timer,playing=!Motion.calm.matches,group=[],pos=0,revision=0
 function schedule(){
  clearTimeout(timer)
  if(!$('.hero'))return
  $('.stage').classList.toggle('still',!playing)
  $('#toggle').innerHTML=playing?pause:play
  $('#toggle').ariaLabel=playing?'Pause slideshow':'Play slideshow'
+ Motion.poster.refresh()
  if(playing&&!modal.open&&!body.classList.contains('open')&&!document.hidden)timer=setTimeout(()=>slide(1),14000)
 }
 async function slide(step){
@@ -42,6 +59,7 @@ async function slide(step){
  im.offsetWidth
  im.className='active'
  if(old){old.className='';setTimeout(()=>old.remove(),1200)}
+ Motion.poster.show(im,id,step)
  $('#number').textContent=pad(index+1)
  $('.track b').style.width=(index+1)*100/home.length+'%'
  schedule()
@@ -50,13 +68,33 @@ function hero(){
  main.innerHTML=`<section class="hero" aria-label="Featured photography"><div class="stage"></div><div class="intro"><span class="eyebrow">Photographer &amp; Home Cook</span><h1>Chinmoy Sardar</h1></div>
  <div class="controls"><div class="counter"><span id="number"></span><div class="track"><b></b></div>${pad(home.length)}<button id="toggle"></button></div>
  <div class="pair">${arrows}<button class="zoom" aria-label="View full photograph">${icon('M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15')}</button></div></div></section>`
- slide(0)
+ Motion.poster.attach($('.stage'),()=>playing&&!modal.open&&!body.classList.contains('open')&&!document.hidden)
+ return slide(0)
 }
-function view(step=0){
+// The frame on the page that the open photograph belongs to.
+const frameOf=id=>$('.hero')?(id===home[index]?$('.stage'):null):main.querySelector(`[data-photo="${id}"]`)
+const ratioOf=id=>sizes[id][0]/sizes[id][1]
+let shutting=false
+async function shut(){
+ if(!modal.open||shutting)return
+ shutting=true
+ const id=group[pos],im=$('.frame img:last-child')
+ const done=im&&await Motion.shrink(modal,im,frameOf(id),ratioOf(id))
+ modal.close();done?.();shutting=false
+}
+function view(step=0,from){
  pos=(pos+step+group.length)%group.length
  const id=group[pos],title=id[0]==='p'?titles[+id.slice(1)-12]:''
- $('#viewer').innerHTML=`<img alt="${desc(id)}" src="${src(id)}"><div class="pair">${arrows.slice(0,arrows.indexOf('</button>')+9)}<span aria-live="polite">${title||pad(pos+1)+' / '+pad(group.length)}</span>${arrows.slice(arrows.indexOf('</button>')+9)}</div>`
- if(!modal.open)modal.showModal()
+ const cut=arrows.indexOf('</button>')+9
+ if(!$('.frame'))$('#viewer').innerHTML=`<div class="frame"></div><div class="pair">${arrows.slice(0,cut)}<span aria-live="polite"></span>${arrows.slice(cut)}</div>`
+ // Start from the thumbnail that is already loaded, then sharpen.
+ const im=new Image(),full=new Image(),old=$('.frame img:last-child')
+ im.alt=desc(id);im.src=src(id,true);full.src=src(id)
+ full.decode().then(()=>im.src=full.src,()=>im.src=src(id))
+ $('.frame').append(im)
+ $('#viewer span').textContent=title||pad(pos+1)+' / '+pad(group.length)
+ if(!modal.open){modal.showModal();Motion.grow(modal,im,from,ratioOf(id))}
+ else if(old)Motion.turn(old,im,step)
  schedule()
 }
 const kalabagiText=`In 2009, Cyclone Aila struck Kalabagi, a village in the Khulna district of Bangladesh. In the years that followed, the river took the land where a boy’s home once stood.
@@ -78,31 +116,60 @@ const pages={
  workshops:()=>[['In Search of Meaning','The Art of Visual Composition','22 October 2025','Art and Photography Club, University of Asia Pacific'],['LOOP','An Introductory Photography Workshop','15 January 2024','BUET Photographic Society, BUET']].map(([name,theme,date,org],i)=>`<article class="split">${photo('w'+i)}<div><span class="eyebrow">${date}</span><h2>${name}</h2><h3>${theme}</h3><p>Organised by ${org}</p></div></article>`).join('')
 }
 function menu(open){body.classList.toggle('open',open);$('#menu').ariaExpanded=String(open);schedule()}
+let current,shown
+function render(key){
+ clearTimeout(timer);revision++;menu(false)
+ shown=key
+ body.className=key==='home'?'home':''
+ let ready
+ if(key==='home')ready=hero()
+ else{
+  const next=key==='gallery'?'streets':order[(order.indexOf(key)+1)%order.length]
+  main.innerHTML=`<section class="page"><h1>${titleOf(key)}</h1>${pages[key]()}${door(next)}<footer class="row">© 2026 Chinmoy Sardar<a href="#home">Home</a></footer></section>`
+ }
+ scrollTo({top:0,behavior:'instant'})
+ $('header').classList.remove('away')
+ return ready
+}
 function route(){
- modal.close();menu(false);clearTimeout(timer);revision++
+ if(modal.open)modal.close()
  let key=location.hash.slice(1)
  if(!Object.hasOwn(pages,key))key='home'
- const title=({about:'About Chinmoy Sardar',gallery:'Photo Index',projects:'Selected Projects'})[key]||key[0].toUpperCase()+key.slice(1)
- document.title=key==='home'?'Chinmoy Sardar — Photographer & Home Cook':title+' | Chinmoy Sardar'
- body.className=key==='home'?'home':''
+ if(key===current)return menu(false)
+ const first=!current,from=opened
+ current=key;opened=null
+ document.title=key==='home'?'Chinmoy Sardar — Photographer & Home Cook':titleOf(key)+' | Chinmoy Sardar'
  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+key?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(key==='home')hero()
- else main.innerHTML=`<section class="page"><h1>${title}</h1>${pages[key]()}<footer class="row">© 2026 Chinmoy Sardar<a href="#home">Home</a></footer></section>`
- scrollTo(0,0)
+ const arrive=()=>key==='home'?Motion.poster.wake():Motion.reveal(main,true)
+ if(first||Motion.calm.matches){
+  const ready=render(key)
+  if(first&&key==='home'&&!Motion.calm.matches&&!seen()){
+   const light=innerWidth<=850
+   Motion.opening([plate('h10',crop('h10')),plate('h8',undefined,light),plate('h3',undefined,light),plate(home[index],crop(home[index]))],ready,arrive)
+  }else if(ready)ready.then(arrive)
+  else arrive()
+  return
+ }
+ Motion.travel({photo:key==='home'?plate(home[index],crop(home[index])):plate(plates[key],focus[key]),under:plate(under[key],undefined,true),title:titleOf(key),home:key==='home',door:from?.isConnected?from:null,swap:()=>render(key),arrive})
 }
-function move(n){if(modal.open)view(n);else if($('.hero')){playing=false;slide(n)}}
+// The opening plays once per visit.
+function seen(){
+ try{const was=sessionStorage.opened;sessionStorage.opened=1;return was}catch{return false}
+}
+let opened
+function move(n){if(modal.open)view(n);else if($('.hero'))slide(n)}
 document.onclick=e=>{
  const el=e.target.closest('button,a')
  if(!el)return
  if(el.id==='menu')menu(!body.classList.contains('open'))
- if(el.matches('a'))menu(false)
- if(el.matches('.close'))modal.close()
+ if(el.matches('.door'))opened=el
+ if(el.matches('.close'))shut()
  if(el.dataset.step)move(+el.dataset.step)
  if(el.id==='toggle'){playing=!playing;schedule()}
- if(el.matches('.zoom')){group=home;pos=index;view()}
+ if(el.matches('.zoom')){group=home;pos=index;view(0,$('.stage'))}
  if(el.dataset.photo){
  group=[...(el.closest('article')||main).querySelectorAll('[data-photo]')].map(x=>x.dataset.photo)
- pos=group.indexOf(el.dataset.photo);view()
+ pos=group.indexOf(el.dataset.photo);view(0,el)
  }
  if(el.dataset.video){
  document.querySelectorAll('iframe').forEach(frame=>frame.replaceWith(frame.original))
@@ -114,6 +181,7 @@ document.onclick=e=>{
  frame.original=el;el.replaceWith(frame)
  }
 }
+modal.oncancel=e=>{e.preventDefault();shut()}
 modal.onclose=()=>{$('#viewer').replaceChildren();schedule()}
 document.onvisibilitychange=schedule
 document.onkeydown=e=>{
@@ -128,5 +196,17 @@ document.ontouchend=e=>{
  const x=e.changedTouches[0].clientX-touch.clientX,y=e.changedTouches[0].clientY-touch.clientY
  if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)*2)move(x<0?1:-1)
 }
+// Fetch the next section's photograph as soon as someone reaches for it.
+const reach=e=>{
+ const key=e.target.closest?.('a[href^="#"]')?.hash.slice(1)
+ if(key&&key!==current)new Image().src=src(key==='home'?home[index]:plates[key]||home[index])
+}
+for(const type of['pointerover','focusin','touchstart'])document.addEventListener(type,reach,{passive:true})
+let depth=0
+addEventListener('scroll',()=>{
+ if(Math.abs(scrollY-depth)<6)return
+ $('header').classList.toggle('away',scrollY>depth&&scrollY>140)
+ depth=scrollY
+},{passive:true})
 window.onhashchange=route
 route()
