@@ -17,6 +17,10 @@ const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg
 const play=icon('M7 4L20 12L7 20Z'),pause=icon('M9 4V20M15 4V20')
 const arrows=`<button class="circle" data-step="-1" aria-label="Previous photograph">${icon('M15 5l-7 7 7 7')}</button><button class="circle" data-step="1" aria-label="Next photograph">${icon('M9 5l7 7-7 7')}</button>`
 const photo=id=>`<button class="photo" data-photo="${id}"><img loading="lazy" width="${sizes[id][0]}" height="${sizes[id][1]}" src="${src(id,true)}" alt="${desc(id)}"></button>`
+// Keep the viewer sequence independent of the mobile column layout.
+const seriesWall=ids=>ids===kalabagi
+ ? `<div class="wall kalabagi"><div class="first-set">${ids.slice(0,6).map(photo).join('')}</div>${photo(ids[6])}<div class="last-set">${ids.slice(7).map(photo).join('')}</div></div>`
+ : wall(ids)
 const wall=ids=>`<div class="wall">${ids.map(photo).join('')}</div>`
 let index=0,timer,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,group=[],pos=0,revision=0
 function schedule(){
@@ -68,7 +72,7 @@ const pages={
  about:()=>`<div class="split">${photo('a0')}<div><h2>Artist Statement</h2>${copy.slice(0,3).map(x=>'<p>'+x+'</p>').join('')}</div></div>`,
  gallery:()=>wall(home),
  streets:()=>wall(seq('s',0,22)),
- projects:()=>projects.map(([en,bn,text,photos])=>`<article class="project"><div><h2>${en}</h2>${bn?`<div class="sub" lang="bn">${bn}</div>`:''}</div><p>${text}</p>${wall(photos)}</article>`).join(''),
+ projects:()=>projects.map(([en,bn,text,photos])=>`<article class="project"><div><h2>${en}</h2>${bn?`<div class="sub" lang="bn">${bn}</div>`:''}</div><p>${text}</p>${seriesWall(photos)}</article>`).join(''),
  motion:()=>['The River Circle','SENtier'].map((name,i)=>`<article class="film"><div>${cover(i?'m8':'m1')}${strip(seq('m',i*6,6+i).filter(x=>x!==(i?'m8':'m1')))}</div><div><h2>${name}</h2><div class="sub">A film by Samarpan Biswas</div><p>${copy[i+5]}</p><a class="textlink" href="https://filmfreeway.com/${name.replaceAll(' ','')}" target="_blank" rel="noopener">View on FilmFreeway</a></div></article>`).join(''),
  recipes:()=>dishes.map(([en,bn,v,c,start,n],i)=>`<article class="recipe"><div><div class="screen">${cover('r'+c,v)}</div>${strip(seq('r',start,n))}<a class="textlink" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Watch on YouTube</a></div><div><h2>${en}</h2><div lang="bn" class="sub">${bn}</div><div class="ingredients">${ingredients[i].map(x=>x.startsWith('Ingredients')?'<strong>'+x.replace(/ *:$/,'')+'</strong>':'<label><input type="checkbox">'+x.replace(/^[–•] /,'')+'</label>').join('')}</div></div></article>`).join(''),
  workshops:()=>[['In Search of Meaning','The Art of Visual Composition','22 October 2025','Art and Photography Club, University of Asia Pacific'],['LOOP','An Introductory Photography Workshop','15 January 2024','BUET Photographic Society, BUET']].map(([name,theme,date,org],i)=>`<article class="split">${photo('w'+i)}<div><span class="eyebrow">${date}</span><h2>${name}</h2><h3>${theme}</h3><p>Organised by ${org}</p></div></article>`).join('')
