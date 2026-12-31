@@ -21,9 +21,8 @@ const photo=id=>`<button class="photo" data-photo="${id}"><img loading="lazy" wi
 const seriesWall=ids=>ids===kalabagi
  ? `<div class="wall kalabagi"><div class="first-set">${ids.slice(0,6).map(photo).join('')}</div>${photo(ids[6])}<div class="last-set">${ids.slice(7).map(photo).join('')}</div></div>`
  : wall(ids)
-// The photograph that carries each section in, and the order they are read in.
+// The photograph at the door to each section, and the order they are read in.
 const plates={about:'p32',streets:'s18',projects:'h8',motion:'m3',recipes:'r8',workshops:'p29',gallery:'h5'}
-const under={about:'p33',streets:'s14',projects:'h3',motion:'m4',recipes:'r1',workshops:'p27',gallery:'h2',home:'h10'}
 const focus={streets:[.62,.5],motion:[.68,.5]}
 const order=['about','streets','projects','motion','recipes','workshops']
 const names={about:'About Chinmoy Sardar',gallery:'Photo Index',projects:'Selected Projects'}
@@ -42,7 +41,6 @@ let index=0,timer,playing=!Motion.calm.matches,group=[],pos=0,revision=0
 function schedule(){
  clearTimeout(timer)
  if(!$('.hero'))return
- $('.stage').classList.toggle('still',!playing)
  $('#toggle').innerHTML=playing?pause:play
  $('#toggle').ariaLabel=playing?'Pause slideshow':'Play slideshow'
  Motion.poster.refresh()
@@ -59,7 +57,7 @@ async function slide(step){
  im.offsetWidth
  im.className='active'
  if(old){old.className='';setTimeout(()=>old.remove(),1200)}
- Motion.poster.show(im,id,step)
+ Motion.poster.show(im,id)
  $('#number').textContent=pad(index+1)
  $('.track b').style.width=(index+1)*100/home.length+'%'
  schedule()
@@ -116,10 +114,9 @@ const pages={
  workshops:()=>[['In Search of Meaning','The Art of Visual Composition','22 October 2025','Art and Photography Club, University of Asia Pacific'],['LOOP','An Introductory Photography Workshop','15 January 2024','BUET Photographic Society, BUET']].map(([name,theme,date,org],i)=>`<article class="split">${photo('w'+i)}<div><span class="eyebrow">${date}</span><h2>${name}</h2><h3>${theme}</h3><p>Organised by ${org}</p></div></article>`).join('')
 }
 function menu(open){body.classList.toggle('open',open);$('#menu').ariaExpanded=String(open);schedule()}
-let current,shown
+let current
 function render(key){
  clearTimeout(timer);revision++;menu(false)
- shown=key
  body.className=key==='home'?'home':''
  let ready
  if(key==='home')ready=hero()
@@ -136,8 +133,8 @@ function route(){
  let key=location.hash.slice(1)
  if(!Object.hasOwn(pages,key))key='home'
  if(key===current)return menu(false)
- const first=!current,from=opened
- current=key;opened=null
+ const first=!current
+ current=key
  document.title=key==='home'?'Chinmoy Sardar — Photographer & Home Cook':titleOf(key)+' | Chinmoy Sardar'
  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+key?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
  const arrive=()=>key==='home'?Motion.poster.wake():Motion.reveal(main,true)
@@ -150,19 +147,17 @@ function route(){
   else arrive()
   return
  }
- Motion.travel({photo:key==='home'?plate(home[index],crop(home[index])):plate(plates[key],focus[key]),under:plate(under[key],undefined,true),title:titleOf(key),home:key==='home',door:from?.isConnected?from:null,swap:()=>render(key),arrive})
+ Motion.change(()=>render(key),arrive)
 }
 // The opening plays once per visit.
 function seen(){
  try{const was=sessionStorage.opened;sessionStorage.opened=1;return was}catch{return false}
 }
-let opened
 function move(n){if(modal.open)view(n);else if($('.hero'))slide(n)}
 document.onclick=e=>{
  const el=e.target.closest('button,a')
  if(!el)return
  if(el.id==='menu')menu(!body.classList.contains('open'))
- if(el.matches('.door'))opened=el
  if(el.matches('.close'))shut()
  if(el.dataset.step)move(+el.dataset.step)
  if(el.id==='toggle'){playing=!playing;schedule()}
@@ -196,12 +191,6 @@ document.ontouchend=e=>{
  const x=e.changedTouches[0].clientX-touch.clientX,y=e.changedTouches[0].clientY-touch.clientY
  if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)*2)move(x<0?1:-1)
 }
-// Fetch the next section's photograph as soon as someone reaches for it.
-const reach=e=>{
- const key=e.target.closest?.('a[href^="#"]')?.hash.slice(1)
- if(key&&key!==current)new Image().src=src(key==='home'?home[index]:plates[key]||home[index])
-}
-for(const type of['pointerover','focusin','touchstart'])document.addEventListener(type,reach,{passive:true})
 let depth=0
 addEventListener('scroll',()=>{
  if(Math.abs(scrollY-depth)<6)return

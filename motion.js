@@ -1,4 +1,4 @@
-// The motion language of the site: a tide that comes in and withdraws.
+// The opening tide, the moving home photographs, and the quiet fades everywhere else.
 // Everything here is decoration. With reduced motion, or without WebGL, the site works without it.
 const Motion=(()=>{
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
@@ -15,7 +15,7 @@ const cover=([x,y,w,h],ratio,[px,py]=[.5,.5])=>{
  return[x+(w-W)*px,y+(h-H)*py,W,H]
 }
 
-/* ---------- Tide: section changes and the opening ---------- */
+/* ---------- Tide: the opening ---------- */
 
 const tide=document.createElement('div')
 tide.id='tide';tide.ariaHidden='true'
@@ -69,14 +69,6 @@ function lettering(layer,heading,at=box(heading)){
  layer.append(b)
  return b
 }
-// Lay out the next heading before its page exists.
-function heading(title){
- const s=document.createElement('section'),h=document.createElement('h1')
- s.className='page probe';s.style.top=document.querySelector('header').offsetHeight+'px'
- h.textContent=title;s.append(h);document.body.append(s)
- const at=box(h);at[1]+=scrollY
- return{h,at,remove:()=>s.remove()}
-}
 // Several shorelines, each starting a little after the last. starts: when, in ms.
 const layered=(layers,k,time,starts,span,draw=shore)=>layers.forEach((l,i)=>draw(l,inOut(clamp((k*span-starts[i])/(span-Math.max(...starts)))),time,starts[i]/160))
 // Photograph shrinks into the home frame while the name turns from white to ink.
@@ -100,55 +92,18 @@ function finish(group,token){
  group.remove()
  if(token===run){tide.replaceChildren();tide.classList.remove('on')}
 }
-/* photo: next section's picture. swap: renders the next page. door: link at the foot of a page that was opened. */
-async function travel({photo,under,title,home,door,swap,arrive}){
- const token=++run,top=plate(photo,photo.where),lower=plate(under,under.where),layers=door?[top]:[sheet('foam'),lower,top]
- const group=begin(layers)
- let swapped=false
- try{
-  const next=home?null:heading(title)
-  let word=next&&lettering(top,next.h,next.at)
-  next?.remove()
-  if(door){
-   const from=box(door),pic=door.querySelector('img'),picBox=box(pic),label=box(door.querySelector('strong')),at=next.at
-   const start=cover(picBox,top.ratio,photo.where)
-   await tween(900,token,k=>{
-    const e=inOut(k),end=cover(screenBox(),top.ratio,photo.where),r=lerp(start,end,e),c=lerp(from,screenBox(),e),[,,w,h]=screenBox()
-    Object.assign(top.image.style,{width:r[2]+'px',height:r[3]+'px',transform:`translate(${r[0]}px,${r[1]}px)`})
-    top.style.clipPath=`inset(${c[1]}px ${w-c[0]-c[2]}px ${h-c[1]-c[3]}px ${c[0]}px)`
-    word.style.transform=`translate(${(label[0]-at[0])*(1-e)}px,${(label[1]-at[1])*(1-e)}px)`
-   })
-  }else await tween(820,token,(k,s)=>{
-   layered(layers,k,s,[0,45,210],820)
-   top.image.style.scale=1.08-.08*inOut(k)
-  })
-  if(token!==run)return
-  while(group.previousSibling)group.previousSibling.remove()
-  await Promise.race([top.ready,wait(450)])
-  if(token!==run)return
-  swapped=true
-  await Promise.race([swap(),wait(1500)])
-  if(token!==run)return
-  if(home){
-   word=lettering(top,document.querySelector('.hero h1'))
-   if(!calm.matches)word.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:450,easing:out})
-   await wait(260)
-   await settle(top,group,token)
-  }else{
-   lettering(top,document.querySelector('.page h1'))
-   if(door){const foam=sheet('foam');foam.style.clipPath=lower.style.clipPath='none';group.prepend(foam,lower);layers.unshift(foam,lower)}
-   arrive?.()
-   const back=layers.toReversed()
-   await tween(1000,token,(k,s)=>{
-    layered(back,k,s,[0,190,240],1000,(l,e,time,shift)=>shore(l,1-e,time,2-shift))
-    top.image.style.translate=`0 ${inOut(k)*5}%`
-   })
-  }
- }catch(error){console.error(error);if(!swapped&&token===run)swap()}
- finally{
-  // An interrupted layer stays until the newer one has covered it.
-  if(token===run){finish(group,token);if(home)arrive?.()}
- }
+// Between sections: a short fade, nothing more. swap renders the next page.
+async function change(swap,arrive){
+ const token=++run,page=document.querySelector('main')
+ tide.replaceChildren();tide.classList.remove('on')
+ const leaving=page.animate([{opacity:1},{opacity:0}],{duration:160,easing:'ease-out',fill:'forwards'})
+ await Promise.race([leaving.finished.catch(()=>{}),wait(260)])
+ if(token!==run)return leaving.cancel()
+ await Promise.race([swap(),wait(1500)])
+ leaving.cancel()
+ if(token!==run)return
+ page.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'})
+ arrive()
 }
 // The opening: the series from night to day, each photograph rising over the last.
 async function opening(photos,ready,arrive){
@@ -173,21 +128,19 @@ async function opening(photos,ready,arrive){
  finally{off();if(token===run){finish(group,token);arrive()}}
 }
 
-/* ---------- Motion poster: still photographs that breathe ---------- */
+/* ---------- Motion poster: water and leaves that move, on the photographs that have them ---------- */
 
+// Photographs not listed here stay completely still.
 // still: ellipse around a person, never moved. wind, water, horizon, light: how the rest moves.
 const life={
  h0:{still:[.625,.76,.115,.33],k:[.0075,0,1,.34]},
  h3:{still:[.45,.45,.09,.16],k:[0,.0062,-.2,.55]},
- h5:{still:[0,0,0,0],k:[.0016,.0042,.42,.5]},
- h6:{still:[0,0,0,0],k:[.0075,0,1,.3]},
- h8:{still:[0,0,0,0],k:[0,.0075,-.1,.4]},
- h9:{still:[0,0,0,0],k:[.0065,.003,.75,.35]},
- h10:{still:[0,0,0,0],k:[0,.0055,.72,.5]}
+ h8:{still:[0,0,0,0],k:[0,.0075,-.1,.4]}
 }
+const rest={still:[0,0,0,0],k:[0,0,1,0]}
 const vertex='attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x+1.,1.-a.y)*.5;gl_Position=vec4(a,0.,1.);}'
 const fragment=`precision highp float;
-varying vec2 v;uniform sampler2D A,B;uniform vec4 fa,fb,sa,sb,ka,kb;uniform vec3 m;uniform float t,p,dir,ratio,u;
+varying vec2 v;uniform sampler2D A,B;uniform vec4 fa,fb,sa,sb,ka,kb;uniform vec3 m;uniform float t,p,ratio,u;
 vec3 live(sampler2D tex,vec2 q,vec4 s,vec4 k){
  float quiet=s.z>0.?smoothstep(1.,1.7,length((q-s.xy)/s.zw)):1.;
  vec2 e=smoothstep(0.,.06,q)*smoothstep(0.,.06,1.-q);
@@ -200,22 +153,17 @@ vec3 live(sampler2D tex,vec2 q,vec4 s,vec4 k){
  d.x+=sin(row*9.-t*1.3+sin(q.x*7.+t*.45)*1.4)*sea*(.35+depth);
  d.y+=(sin(q.x*15.+row*5.+t*1.05)+.5*sin(q.x*31.-t*1.6+row*8.))*sea*.5*(.3+depth);
  vec2 g=(v-m.xy)*vec2(ratio,1.);float l=length(g);
- d+=g/(l+.02)*sin(l*48.-t*7.)*exp(-l*8.)*m.z*.006;
+ if(k.y>0.)d+=g/(l+.02)*sin(l*48.-t*7.)*exp(-l*8.)*m.z*.006;
  vec3 c=texture2D(tex,q+d*free).rgb;
  float n=sin(q.x*7.+t*.55+sin(q.y*5.-t*.4)*2.)*sin(q.y*6.-t*.47+q.x*3.);
  return c*(1.+k.w*n*free*smoothstep(.04,.5,dot(c,vec3(.3,.59,.11))));
 }
 void main(){
  if(p>=1.){gl_FragColor=vec4(live(B,v*fb.xy+fb.zw,sb,kb),1.);return;}
- float y=dir>0.?1.-v.y:v.y;
- y+=.035*sin(v.x*ratio*3.1+t*1.8)+.018*sin(v.x*ratio*7.3-t*1.5);
- float line=p*1.12-.06,near=exp(-abs(y-line)*16.);
- vec2 bend=vec2(sin(v.x*18.+t*3.)*.3,dir)*near*.035;
- vec3 a=live(A,(v+bend)*fa.xy+fa.zw,sa,ka),b=live(B,(v-bend)*fb.xy+fb.zw,sb,kb);
- gl_FragColor=vec4(mix(a,b,smoothstep(0.,.02,line-y)),1.);
+ gl_FragColor=vec4(mix(live(A,v*fa.xy+fa.zw,sa,ka),live(B,v*fb.xy+fb.zw,sb,kb),p),1.);
 }`
 const poster=(()=>{
- let canvas,gl,at={},now=null,before=null,p=1,dir=1,clock=0,last=0,awake=false,breath=0,dirty=false,looping=false,dead=false
+ let canvas,gl,at={},now=null,before=null,p=1,clock=0,last=0,awake=false,breath=0,dirty=false,looping=false,dead=false
  const pointer=[.5,.5,0]
  let alive=()=>true
  function setup(){
@@ -233,7 +181,7 @@ const poster=(()=>{
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
   const a=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)
-  for(const n of['A','B','fa','fb','sa','sb','ka','kb','m','t','p','dir','ratio','u'])at[n]=gl.getUniformLocation(program,n)
+  for(const n of['A','B','fa','fb','sa','sb','ka','kb','m','t','p','ratio','u'])at[n]=gl.getUniformLocation(program,n)
   gl.uniform1i(at.A,0);gl.uniform1i(at.B,1)
   canvas.addEventListener('webglcontextlost',()=>{dead=true;canvas.parentElement?.classList.remove('live');canvas.remove()})
   new ResizeObserver(()=>{dirty=true;start()}).observe(canvas)
@@ -246,11 +194,10 @@ const poster=(()=>{
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,source)
   return x
  }
- // Same crop as object-fit: cover in the stylesheet, with a slow push in.
+ // Same crop as object-fit: cover in the stylesheet.
  function crop(pic,w,h){
-  const zoom=1+.075*(1-(1-clamp(pic.age/24))**2),[x,y,W,H]=cover([0,0,w,h],pic.ratio,pic.where)
-  const fx=(w*pic.where[0]-x)/W,fy=(h*pic.where[1]-y)/H,sx=w/W/zoom,sy=h/H/zoom
-  return[sx,sy,fx-sx*pic.where[0],fy-sy*pic.where[1]]
+  const [x,y,W,H]=cover([0,0,w,h],pic.ratio,pic.where)
+  return[w/W,h/H,-x/W,-y/H]
  }
  function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -264,19 +211,19 @@ const poster=(()=>{
   gl.uniform4fv(at.fa,crop(a,w,h));gl.uniform4fv(at.fb,crop(now,w,h))
   gl.uniform4fv(at.sa,a.life.still);gl.uniform4fv(at.sb,now.life.still)
   gl.uniform4fv(at.ka,a.life.k);gl.uniform4fv(at.kb,now.life.k)
-  gl.uniform3fv(at.m,pointer);gl.uniform1f(at.t,clock);gl.uniform1f(at.p,p>=1?1:inOut(p));gl.uniform1f(at.dir,dir)
+  gl.uniform3fv(at.m,pointer);gl.uniform1f(at.t,clock);gl.uniform1f(at.p,p>=1?1:inOut(p))
   gl.uniform1f(at.ratio,w/h);gl.uniform1f(at.u,breath)
   gl.drawArrays(gl.TRIANGLES,0,3)
  }
  function frame(time){
   looping=false
   if(dead||!now||!canvas.isConnected)return
-  const dt=Math.min(.05,last?(time-last)/1000:0),moving=awake&&alive()
+  const dt=Math.min(.05,last?(time-last)/1000:0),moving=awake&&now.moves&&alive()
   last=time
-  if(moving){clock+=dt;now.age+=dt;if(before)before.age+=dt;breath=Math.min(1,breath+dt/2.2)}
+  if(moving){clock+=dt;breath=Math.min(1,breath+dt/2.2)}
   if(p<1){
    if(!moving)clock+=dt
-   p=Math.min(1,p+dt/1.6)
+   p=Math.min(1,p+dt/1.1)
    if(p>=1&&before){gl.deleteTexture(before.texture);before=null}
    dirty=true
   }
@@ -299,7 +246,7 @@ const poster=(()=>{
     pointer[0]=(e.clientX-x)/w;pointer[1]=(e.clientY-y)/h
    }
   },
-  async show(img,id,step){
+  async show(img,id){
    if(dead||!canvas||calm.matches)return
    const stage=img.parentElement
    // Phones may cap textures below the size of the largest photographs.
@@ -307,10 +254,10 @@ const poster=(()=>{
    const source=await createImageBitmap(img,{resizeWidth:wide,resizeHeight:Math.round(wide*img.naturalHeight/img.naturalWidth),resizeQuality:'high'}).catch(()=>img)
    if(!img.isConnected||!img.classList.contains('active'))return
    try{
-    const pic={img,texture:texture(source),ratio:img.naturalWidth/img.naturalHeight,where:position(img),age:0,life:life[id]||{still:[0,0,0,0],k:[0,0,1,.2]}}
+    const pic={img,texture:texture(source),ratio:img.naturalWidth/img.naturalHeight,where:position(img),life:life[id]||rest,moves:id in life}
     source.close?.()
     if(before)gl.deleteTexture(before.texture)
-    before=now;now=pic;p=before?0:1;dir=step<0?-1:1
+    before=now;now=pic;p=before?0:1
     draw()
     if(!canvas.isConnected||canvas.parentElement!==stage)stage.append(canvas)
     stage.classList.add('live')
@@ -328,16 +275,13 @@ let watcher
 function reveal(root,first){
  watcher?.disconnect()
  if(calm.matches||!('IntersectionObserver'in window))return
- let settling=first?performance.now()+350:0
+ const settling=first?performance.now()+350:0
  const show=async el=>{
   const im=el.querySelector('img'),r=el.getBoundingClientRect()
-  // On arrival, follow the water down the page; later, run across the columns.
-  const delay=performance.now()<settling?clamp(r.top/innerHeight)*420:clamp(r.left/innerWidth)*220
+  const delay=performance.now()<settling?clamp(r.top/innerHeight)*180:clamp(r.left/innerWidth)*120
   if(im)await Promise.race([im.decode().catch(()=>{}),wait(2500)])
   el.classList.remove('wait')
-  if(im){
-   im.animate([{clipPath:'inset(0 0 100% 0)',transform:'scale(1.16)'},{clipPath:'inset(0 0 0% 0)',transform:'scale(1)'}],{duration:1250,delay,easing:out,fill:'backwards'})
-  }else el.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:1000,delay,easing:out,fill:'backwards'})
+  el.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:700,delay,easing:out,fill:'backwards'})
  }
  watcher=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){watcher.unobserve(e.target);show(e.target)}}),{rootMargin:'0px 0px -7% 0px'})
  root.querySelectorAll('.photo,.cover,article h2,article h3,article p,article .sub,article .eyebrow,.split h2,.split p,.ingredients,.textlink').forEach(el=>{el.classList.add('wait');watcher.observe(el)})
@@ -388,5 +332,5 @@ function turn(old,im,step){
  im.animate([{opacity:0,transform:`translateX(${step<0?-5:5}%)`},{opacity:1,transform:'none'}],o).finished.then(a=>a.cancel(),()=>{})
 }
 
-return{calm,travel,opening,poster,reveal,grow,shrink,turn}
+return{calm,change,opening,poster,reveal,grow,shrink,turn}
 })()
