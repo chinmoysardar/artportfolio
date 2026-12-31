@@ -5,10 +5,10 @@ const alt={
  p:'Orange flower|Shadow on a palm leaf|Textured bark|Intertwined tree roots|Spotted green leaf|Branches meeting overhead|Bare tree against sky|Fine branches against blue|Trees in shade|Light on a tree hollow|Blurred forest|Sunlight through a grove|Tree at the water’s edge|Family beside a shelter|Eroded road|Coastal settlement|Woman beside water|Inside a home|Boat by a tree|Family at work|Livestock near water|Carrying water|Home by a river|Red flowers against blue|Yellow truck|Figure behind blue fabric|Yellow shawl and reflection|Rows of seats in evening light|Geometric building facade|Lit windows|Passenger at a window|Red-lit figure|Beam of blue light|Silhouette beneath arch|Passenger in a bus doorway|Light on water|Red balloon between silhouettes|Blurred violet figure|Car in fog|Woman framed in a vehicle',
  m:'The River Circle poster|Child running through shallows|Figure under fishing net|Child with a bucket|Profile in soft light|Two figures in the river|SENtier poster|Man wearing glasses|Man lying on a bed|Man beside a door|Two men in conversation|Man walking outdoors|Street scene',
  r:'Palm pulp|Palm fritters|Bowl of palm pulp|Single patishapta|Rolled patishapta|Palm kheer|Kheer with luchi|Luchi and kheer|Fruit chutney|Serving chutney|Bowl of chutney',
- w:'Visual composition workshop poster|LOOP workshop poster',a:'Chinmoy Sardar beside a mountain lake'
+ w:'Visual composition workshop poster|LOOP workshop poster',a:'Chinmoy Sardar standing among sunlit palm leaves'
 }
 const desc=id=>alt[id[0]].split('|')[+id.slice(1)]
-const src=(id,small=false)=>'images/'+id+(small?'s':'')+'.jpg'
+const src=(id,small=false)=>'images/'+(id==='a0'?'forest-light':id)+(small?(id==='a0'?'-small':'s'):'')+'.jpg'
 const seq=(c,start,n)=>Array.from({length:n},(_,i)=>c+(start+i))
 const kalabagi=seq('h',0,11)
 const home=kalabagi.filter((_,i)=>![2,3,5,8].includes(i+1))
