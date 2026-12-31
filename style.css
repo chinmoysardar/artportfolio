@@ -107,20 +107,20 @@ nav{display:none}#menu{display:grid;margin-left:24px;width:30px;height:44px}.gri
 .recipe{margin:0 -5vw 32px;padding-block:28px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.photo:not(.strip .photo) img{height:auto}.stage img:first-child:last-child{transition:none}.stage img[src$="h0.jpg"]{object-position:50% 66%}
+.photo:not(.strip .photo) img{height:auto}.stage img:first-child:last-child{transition:none}.stage img[data-id="h0"]{object-position:50% 66%}
 
 @media(min-width:851px) and (max-width:1100px){.controls{gap:12px}.counter,.pair{gap:10px}.circle{width:44px;height:44px}}
 .play{display:grid;place-items:center;background:#103e31de}.cover:hover .play{color:var(--blue)}
 
 /* Anchor the moving crops to the subjects as the frame changes shape. */
-.stage img[src$="/h1.jpg"]{object-position:54% 77%;transform-origin:54% 77%}
-.stage img[src$="/h4.jpg"]{object-position:79% 100%;transform-origin:79% 100%}
-.stage img[src$="/h10.jpg"]{object-position:65% 100%;transform-origin:65% 100%}
+.stage img[data-id="h1"]{object-position:54% 77%;transform-origin:54% 77%}
+.stage img[data-id="h4"]{object-position:79% 100%;transform-origin:79% 100%}
+.stage img[data-id="h10"]{object-position:65% 100%;transform-origin:65% 100%}
 @media (orientation:portrait){
- .stage img[src$="/h1.jpg"]{object-position:54% 62%}
- .stage img[src$="/h0.jpg"]{object-position:57% 66%}
- .stage img[src$="/h2.jpg"]{object-position:56% 50%}
- .stage img[src$="/h7.jpg"]{object-position:61% 50%}
+ .stage img[data-id="h1"]{object-position:54% 62%}
+ .stage img[data-id="h0"]{object-position:57% 66%}
+ .stage img[data-id="h2"]{object-position:56% 50%}
+ .stage img[data-id="h7"]{object-position:61% 50%}
 }
 @media (max-width:560px) and (orientation:portrait){
  .hero{padding-bottom:env(safe-area-inset-bottom);min-height:0}
@@ -178,4 +178,30 @@ dialog::backdrop{background:none}
  .wall .photo{transition:opacity .6s}
  .wall .photo:hover img{transform:none}
  .wall:has(.photo:hover) .photo:not(:hover,.wait){opacity:.42}
+}
+
+/* Fingers: comfortable targets around small links and controls. */
+.textlink,.counter button,.zoom{position:relative}
+.textlink:after{content:"";position:absolute;inset:-11px -6px}
+.counter button:after{content:"";position:absolute;inset:-3px -5px}
+.zoom:after{content:"";position:absolute;inset:0 -7px 0 -4px}
+.row a{padding:15px;margin:-15px}
+@media(max-width:850px){
+ .logo{padding:4px 8px;margin:-4px -8px}
+ #menu{width:44px;margin:0 -7px 0 17px}
+}
+@media(pointer:coarse){.ingredients label{padding:9px 0}}
+@media(max-width:560px){
+ .film .strip{flex-wrap:wrap}
+ .film .strip .photo{flex:1 1 30%}
+}
+/* A phone on its side: everything on one screen. */
+@media(orientation:landscape) and (max-height:500px){
+ header{height:58px}.logo{font-size:1.8rem}
+ .hero{height:calc(100dvh - 58px);min-height:0;grid-template-columns:1fr auto;grid-template-rows:minmax(0,1fr) auto}
+ .hero h1{font-size:2.3rem}
+ .intro{padding:9px 0 12px}.intro .eyebrow{font-size:.68rem;margin-bottom:.3rem}
+ .controls{padding:0}.circle{width:44px;height:44px}
+ .open nav{font-size:1.45rem;gap:0;padding-top:20px}
+ .frame{height:calc(100dvh - 76px)}#viewer{gap:8px}
 }

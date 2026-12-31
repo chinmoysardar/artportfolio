@@ -9,6 +9,10 @@ const alt={
 }
 const desc=id=>alt[id[0]].split('|')[+id.slice(1)]
 const src=(id,small=false)=>'images/'+(id==='a0'?'window-light':id)+(small?(id==='a0'?'-small':'s'):'')+'.jpg'+(id==='a0'?'?v=620b7d8':'')
+// Phones get lighter copies of the large photographs. The viewer always opens the original.
+const phone=Math.min(screen.width,screen.height)<=560
+const light=new Set('h0 h3 h5 h6 h8 h9 h10 p32 s18 m3 r8 p29 m1 m8 r1 r4 r6 r9'.split(' '))
+const large=id=>phone&&light.has(id)?`images/${id}m.jpg`:src(id)
 const seq=(c,start,n)=>Array.from({length:n},(_,i)=>c+(start+i))
 const kalabagi=seq('h',0,11)
 const home=kalabagi.filter((_,i)=>![2,3,5,8].includes(i+1))
@@ -27,15 +31,15 @@ const focus={streets:[.62,.5],motion:[.68,.5]}
 const order=['about','streets','projects','motion','recipes','workshops']
 const names={about:'About Chinmoy Sardar',gallery:'Photo Index',projects:'Selected Projects'}
 const titleOf=key=>names[key]||key[0].toUpperCase()+key.slice(1)
-const plate=(id,where,light=false)=>({src:src(id,light),small:src(id,true),ratio:sizes[id][0]/sizes[id][1],where})
+const plate=(id,where,little=false)=>({src:little?src(id,true):large(id),small:src(id,true),ratio:sizes[id][0]/sizes[id][1],where})
 // The home photographs keep the crop the stylesheet gives them.
 function crop(id){
  const box=document.createElement('div'),im=new Image()
- box.className='stage';box.hidden=true;im.src=src(id);box.append(im);body.append(box)
+ box.className='stage';box.hidden=true;im.dataset.id=id;box.append(im);body.append(box)
  const where=getComputedStyle(im).objectPosition.split(' ').map(x=>parseFloat(x)/100)
  box.remove();return where
 }
-const door=key=>`<a class="door" href="#${key}"><img loading="lazy" src="${src(plates[key])}" alt=""${focus[key]?` style="object-position:${focus[key].map(x=>x*100+'%').join(' ')}"`:''}><span><small>Next</small><strong>${titleOf(key)}</strong></span></a>`
+const door=key=>`<a class="door" href="#${key}"><img loading="lazy" src="${large(plates[key])}" alt=""${focus[key]?` style="object-position:${focus[key].map(x=>x*100+'%').join(' ')}"`:''}><span><small>Next</small><strong>${titleOf(key)}</strong></span></a>`
 const wall=ids=>`<div class="wall">${ids.map(photo).join('')}</div>`
 let index=0,timer,playing=!Motion.calm.matches,group=[],pos=0,revision=0
 function schedule(){
@@ -49,7 +53,7 @@ function schedule(){
 async function slide(step){
  index=(index+step+home.length)%home.length
  const token=++revision,id=home[index],im=new Image()
- im.alt=desc(id);im.src=src(id)
+ im.alt=desc(id);im.dataset.id=id;im.src=large(id)
  await im.decode().catch(()=>{})
  if(token!==revision||!$('.stage'))return
  const old=$('.stage img.active')
@@ -102,7 +106,7 @@ He tries to remember the smell of the fields, the warmth of the sun on his face,
 Once there was a home traces the quieter loss that follows displacement in a changing climate. What happens when the place you long to return to begins to disappear from memory, too?`
 const projects=[['Once there was a home','',kalabagiText,kalabagi],['Primordial Dance','আদিম নৃত্য','If you stay long enough, you may feel it\nnot seen, not known\njust a slow, patient mending.',seq('p',0,12)],['Salt Tears','নোনাজলের কান্না',copy[3],seq('p',12,11)],['The Suffering of Light','আলোকের অশ্রুধারা',copy[4],seq('p',23,17)]]
 const dishes=[['Taal’er Bora','তালের বড়া','Fz2-Luj-7HQ',1,0,3],['Patishapta','পাটিসাপটা','-DcnhOaZB8w',4,3,2],['Taal’er Kheer o Luchi','তালের ক্ষীর ও লুচি','ocvZb0Jsou0',6,5,3],['Amra o Chaltar Tok','আমড়া ও চালতার টক','rUyi6EEBN6E',9,8,3]]
-const cover=(id,video='')=>`<button class="cover" ${video?'data-video="'+video+'" aria-label="Play recipe video"':'data-photo="'+id+'"'}><img src="${src(id)}" alt="${desc(id)}">${video?'<span class="play">'+play+'</span>':''}</button>`
+const cover=(id,video='')=>`<button class="cover" ${video?'data-video="'+video+'" aria-label="Play recipe video"':'data-photo="'+id+'"'}><img src="${large(id)}" alt="${desc(id)}">${video?'<span class="play">'+play+'</span>':''}</button>`
 const strip=ids=>`<div class="strip">${ids.map(photo).join('')}</div>`
 const pages={
  about:()=>`<div class="split">${photo('a0')}<div><h2>Artist Statement</h2>${copy.slice(0,3).map(x=>'<p>'+x+'</p>').join('')}</div></div>`,
@@ -142,8 +146,8 @@ function route(){
  if(first||Motion.calm.matches){
   const ready=render(key)
   if(first&&key==='home'&&!Motion.calm.matches&&!seen()){
-   const light=innerWidth<=850
-   Motion.opening([plate('h10',crop('h10')),plate('h8',undefined,light),plate('h3',undefined,light),plate(home[index],crop(home[index]))],ready,arrive)
+   const little=innerWidth<=850
+   Motion.opening([plate('h10',crop('h10')),plate('h8',undefined,little),plate('h3',undefined,little),plate(home[index],crop(home[index]))],ready,arrive)
   }else if(ready)ready.then(arrive)
   else arrive()
   return
