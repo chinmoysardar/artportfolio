@@ -300,10 +300,10 @@ function over(im,frame,ratio){
  }
 }
 const flat={transform:'none',clipPath:'inset(0px 0px 0px 0px)'}
-const clear={backgroundColor:'#ffffff00'},white={backgroundColor:'#ffffff'}
 const lift=(dialog,back)=>{
  const o={duration:back?480:650,easing:'ease',fill:back?'forwards':'none'}
- const parts=[dialog.animate(back?[white,clear]:[clear,white],o)]
+ const clear={backgroundColor:'transparent'},paper={backgroundColor:getComputedStyle(dialog).backgroundColor}
+ const parts=[dialog.animate(back?[paper,clear]:[clear,paper],o)]
  dialog.querySelectorAll('.close,.pair').forEach(x=>parts.push(x.animate(back?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:0,offset:.5},{opacity:1}],{...o,duration:back?220:800})))
  return parts
 }

@@ -108,7 +108,7 @@ const pages={
  about:()=>`<div class="split">${photo('a0')}<div><h2>Artist Statement</h2>${copy.slice(0,3).map(x=>'<p>'+x+'</p>').join('')}</div></div>`,
  gallery:()=>wall(home),
  streets:()=>wall(seq('s',0,22)),
- projects:()=>projects.map(([en,bn,text,photos])=>`<article class="project"><div><h2>${en}</h2>${bn?`<div class="sub" lang="bn">${bn}</div>`:''}</div><p>${text}</p>${seriesWall(photos)}</article>`).join(''),
+ projects:()=>projects.map(([en,bn,text,photos])=>`<article class="project${en==='The Suffering of Light'?' dusk':''}"><div class="story"><h2>${en}</h2>${bn?`<div class="sub" lang="bn">${bn}</div>`:''}<p>${text}</p></div>${seriesWall(photos)}</article>`).join(''),
  motion:()=>['The River Circle','SENtier'].map((name,i)=>`<article class="film"><div>${cover(i?'m8':'m1')}${strip(seq('m',i*6,6+i).filter(x=>x!==(i?'m8':'m1')))}</div><div><h2>${name}</h2><div class="sub">A film by Samarpan Biswas</div><p>${copy[i+5]}</p><a class="textlink" href="https://filmfreeway.com/${name.replaceAll(' ','')}" target="_blank" rel="noopener">View on FilmFreeway</a></div></article>`).join(''),
  recipes:()=>dishes.map(([en,bn,v,c,start,n],i)=>`<article class="recipe"><div><div class="screen">${cover('r'+c,v)}</div>${strip(seq('r',start,n))}<a class="textlink" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Watch on YouTube</a></div><div><h2>${en}</h2><div lang="bn" class="sub">${bn}</div><div class="ingredients">${ingredients[i].map(x=>x.startsWith('Ingredients')?'<strong>'+x.replace(/ *:$/,'')+'</strong>':'<label><input type="checkbox">'+x.replace(/^[–•] /,'')+'</label>').join('')}</div></div></article>`).join(''),
  workshops:()=>[['In Search of Meaning','The Art of Visual Composition','22 October 2025','Art and Photography Club, University of Asia Pacific'],['LOOP','An Introductory Photography Workshop','15 January 2024','BUET Photographic Society, BUET']].map(([name,theme,date,org],i)=>`<article class="split">${photo('w'+i)}<div><span class="eyebrow">${date}</span><h2>${name}</h2><h3>${theme}</h3><p>Organised by ${org}</p></div></article>`).join('')
@@ -126,6 +126,7 @@ function render(key){
  }
  scrollTo({top:0,behavior:'instant'})
  $('header').classList.remove('away')
+ follow()
  return ready
 }
 function route(){
@@ -191,8 +192,22 @@ document.ontouchend=e=>{
  const x=e.changedTouches[0].clientX-touch.clientX,y=e.changedTouches[0].clientY-touch.clientY
  if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)*2)move(x<0?1:-1)
 }
+// What answers to the scroll: the room dims for the series about light, and the last photograph widens.
+const themeColor=$('meta[name="theme-color"]')
+function follow(){
+ const dusk=$('.dusk')?.getBoundingClientRect(),last=$('.door'),h=innerHeight
+ const dim=!!dusk&&dusk.top<h*.55
+ document.documentElement.classList.toggle('dim',dim)
+ themeColor.content=dim?'#0c1412':'#ffffff'
+ if(last&&!Motion.calm.matches){
+  const k=Math.min(1,Math.max(0,(h-last.getBoundingClientRect().top)/(h*.72)))
+  last.style.setProperty('--k',(1-(1-k)**2).toFixed(4))
+ }
+}
+addEventListener('resize',follow)
 let depth=0
 addEventListener('scroll',()=>{
+ follow()
  if(Math.abs(scrollY-depth)<6)return
  $('header').classList.toggle('away',scrollY>depth&&scrollY>140)
  depth=scrollY

@@ -1,5 +1,10 @@
 *{box-sizing:border-box}
-:root{--pad:5vw;--ink:#103e31;--paper:#fff;--blue:#245d87;--line:#cededc;color:var(--ink);background:var(--paper);font:100% Arial,sans-serif}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#103e31}
+@property --paper{syntax:"<color>";inherits:true;initial-value:#fff}
+@property --blue{syntax:"<color>";inherits:true;initial-value:#245d87}
+@property --line{syntax:"<color>";inherits:true;initial-value:#cededc}
+@property --soft{syntax:"<color>";inherits:true;initial-value:#344e57}
+:root{--pad:5vw;--ink:#103e31;--paper:#fff;--blue:#245d87;--line:#cededc;--soft:#344e57;transition:--ink .9s,--paper .9s,--blue .9s,--line .9s,--soft .9s;color:var(--ink);background:var(--paper);font:100% Arial,sans-serif}
 body,h1,h2,h3,p{margin:0}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button{font:inherit;border:0;background:none;padding:0;display:inline-grid;place-items:center}
@@ -37,13 +42,13 @@ nav a:hover,nav a[aria-current],.eyebrow,.textlink,.counter,.gridicon,.zoom,.clo
 .counter svg{width:19px}
 .pair{gap:12px}
 .circle,.play{width:52px;height:52px;border-radius:100%;border:1px solid #fff9;transition:.3s;color:white}
-.circle{color:var(--ink);border-color:#8aa9a1}.circle:hover{color:white;background:var(--ink)}.play:hover{background:white;color:black}
+.circle{color:var(--ink);border-color:#8aa9a1}.circle:hover{color:var(--paper);background:var(--ink)}.play:hover{background:white;color:black}
 .zoom{margin-left:4px;width:40px;height:44px}
 .page{width:90%;margin:5vh auto;max-width:1640px}
 .page h1{margin-bottom:6vh}
 h2{font-size:clamp(2.4rem,4vw,5rem);margin-bottom:14px}
 h3{font-size:2rem}
-p{max-width:65ch;line-height:1.65;color:#344e57;margin:1.25em 0}
+p{max-width:65ch;line-height:1.65;color:var(--soft);margin:1.25em 0}
 footer{margin-top:0;padding:2rem 0;border-top:1px solid var(--line);font-size:.9rem}
 .wall{columns:3;column-gap:16px}
 .photo,.cover{display:block;overflow:hidden;width:100%;position:relative;break-inside:avoid}
@@ -54,9 +59,9 @@ img{display:block;width:100%}
 .split,.recipe,.film,.project{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:5vw}
 .split{grid-template-columns:2fr 3fr}
 article{padding:4vw 0;border-top:1px solid #fff4}
-.project{grid-template-columns:2fr 3fr;margin-bottom:1rem}
-.project .wall{grid-column:1/-1}
-.project p{margin:0;white-space:pre-line}
+.project{grid-template-columns:minmax(0,2fr) minmax(0,3.6fr);margin-bottom:5vw;border:0}
+.project .wall{columns:2}
+.project p{margin:1.6rem 0 0;white-space:pre-line}
 .sub{font-size:1.15rem;color:var(--blue);line-height:1.5}
 .film,.recipe{grid-template-columns:1.65fr 1fr}
 .cover,.screen{aspect-ratio:16/9;position:relative;width:100%;background:#080808}
@@ -73,7 +78,7 @@ article{padding:4vw 0;border-top:1px solid #fff4}
 .ingredients label{display:block;cursor:pointer}
 input{margin:0 .65rem 0 0;accent-color:var(--ink)}
 label:has(:checked){text-decoration:line-through;opacity:.58}
-dialog{background:white;color:var(--ink);border:0;padding:0;width:100%;height:100dvh;max-width:none;max-height:none}
+dialog{background:var(--paper);color:var(--ink);border:0;padding:0;width:100%;height:100dvh;max-width:none;max-height:none}
 body:has(dialog[open]){overflow:hidden}
 .close{position:absolute;top:6px;right:18px;font-size:2.4rem;width:50px;z-index:2}
 #viewer{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px}
@@ -83,7 +88,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:850px){
 header{height:80px}.logo{font-size:2.1rem}
 nav{display:none}#menu{display:grid;margin-left:24px;width:30px;height:44px}.gridicon{margin-left:auto}
-.open nav{display:flex;flex-direction:column;justify-content:center;position:absolute;inset:0;transform:none;height:100dvh;background:white;font:2rem Georgia;gap:1vh;z-index:-1}
+.open nav{display:flex;flex-direction:column;justify-content:center;position:absolute;inset:0;transform:none;height:100dvh;background:var(--paper);font:2rem Georgia;gap:1vh;z-index:-1}
 .open nav a{animation:enter .7s cubic-bezier(.16,1,.3,1) both}.open nav a:nth-child(2){animation-delay:.05s}.open nav a:nth-child(3){animation-delay:.1s}.open nav a:nth-child(4){animation-delay:.15s}.open nav a:nth-child(5){animation-delay:.2s}.open nav a:nth-child(6){animation-delay:.25s}
 .open{overflow:hidden}.wall{columns:2}
 .split,.recipe,.film,.project{grid-template-columns:1fr;gap:26px}
@@ -128,14 +133,10 @@ nav{display:none}#menu{display:grid;margin-left:24px;width:30px;height:44px}.gri
  .track{width:10vw}
 }
 
-.kalabagi > div{display:contents}
-@media(max-width:850px){
- .project .kalabagi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;align-items:start}
- .kalabagi > div{display:block}
- .kalabagi .first-set{grid-area:1/1/3/2}
- .kalabagi .last-set{grid-area:1/2}
- .kalabagi > [data-photo="h6"]{grid-area:2/2}
-}
+.project .kalabagi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;align-items:start}
+.kalabagi .first-set{grid-area:1/1/3/2}
+.kalabagi .last-set{grid-area:1/2}
+.kalabagi > [data-photo="h6"]{grid-area:2/2}
 
 /* Motion: see motion.js */
 body{overflow-x:clip}
@@ -163,3 +164,18 @@ dialog::backdrop{background:none}
 :focus-visible{outline:2px solid var(--blue);outline-offset:4px}
 .door:focus-visible{outline-offset:-8px;outline-color:#fff}
 @media(max-width:560px){.door{height:66vh;margin-top:16vw}.door strong{font-size:13vw}}
+
+/* The room dims for The Suffering of Light. */
+.dim{--ink:#e9efe9;--paper:#0c1412;--blue:#9cc3df;--line:#26342f;--soft:#b6c3bd}
+/* The story stays beside its photographs. */
+@media(min-width:851px) and (min-height:660px){.story{position:sticky;top:clamp(112px,16vh,170px)}}
+/* The last photograph widens from the column to the edges of the screen. */
+.door{--k:1;clip-path:inset(0 calc((1 - var(--k))*max(5vw,50vw - 820px)))}
+.door img{scale:calc(1.14 - .14*var(--k))}
+.door span{translate:calc((1 - var(--k))*30px) 0}
+/* Pointing at one photograph quiets the others. */
+@media(hover:hover){
+ .wall .photo{transition:opacity .6s}
+ .wall .photo:hover img{transform:none}
+ .wall:has(.photo:hover) .photo:not(:hover,.wait){opacity:.42}
+}
