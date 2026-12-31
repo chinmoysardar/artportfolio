@@ -8,7 +8,7 @@ const alt={
  w:'Visual composition workshop poster|LOOP workshop poster',a:'Black and white portrait of Chinmoy Sardar by a window'
 }
 const desc=id=>alt[id[0]].split('|')[+id.slice(1)]
-const src=(id,small=false)=>'images/'+(id==='a0'?'window-light':id)+(small?(id==='a0'?'-small':'s'):'')+'.jpg'
+const src=(id,small=false)=>'images/'+(id==='a0'?'window-light':id)+(small?(id==='a0'?'-small':'s'):'')+'.jpg'+(id==='a0'?'?v=620b7d8':'')
 const seq=(c,start,n)=>Array.from({length:n},(_,i)=>c+(start+i))
 const kalabagi=seq('h',0,11)
 const home=kalabagi.filter((_,i)=>![2,3,5,8].includes(i+1))
